@@ -16,6 +16,7 @@ public class RideRequest {
     @NotBlank(message = "Rider ID is required")
     private String riderId;
 
+
     @NotNull
     @DecimalMin(value = "-90.0")
     @DecimalMax(value = "90.0")

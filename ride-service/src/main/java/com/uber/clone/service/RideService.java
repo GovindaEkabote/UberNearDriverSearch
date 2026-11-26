@@ -57,17 +57,37 @@ public class RideService {
                 savedRide.getDropAddress()
         );
 
-        kafkaTemplate.send(RIDE_REQUEST_TOPIC,savedRide.getId(), event);
-        log.info("RideRequestedEvent published to kafka: {} ", savedRide.getId());
+        kafkaTemplate.send(
+                RIDE_REQUEST_TOPIC,
+                savedRide.getId(),
+                event
+        ).whenComplete((result, ex) -> {
+
+            if (ex == null) {
+                log.info(
+                        "Ride event successfully published. RideId: {}, Topic: {}, Partition: {}, Offset: {}",
+                        savedRide.getId(),
+                        result.getRecordMetadata().topic(),
+                        result.getRecordMetadata().partition(),
+                        result.getRecordMetadata().offset()
+                );
+            } else {
+                log.error(
+                        "Failed to publish ride event. RideId: {}",
+                        savedRide.getId(),
+                        ex
+                );
+            }
+        });
         savedRide.setRideStatus(RideStatus.MATCHING);
         rideRepository.save(savedRide);
         return mapToResponse(savedRide);
     }
 
-    public void updateRideWithDriver(String riderId, String driveId){
-        Ride ride = rideRepository.findById(riderId)
+    public void updateRideWithDriver(String rideId, String driverId) {
+        Ride ride = rideRepository.findById(rideId)
                 .orElseThrow(() -> new RuntimeException("Ride Not Found"));
-        ride.setDriverId(driveId);
+        ride.setDriverId(driverId);
         ride.setRideStatus(RideStatus.ACCEPTED);
         rideRepository.save(ride);
     }
@@ -153,7 +173,7 @@ public class RideService {
         response.setDropLongitude(ride.getDropLongitude());
         response.setDropAddress(ride.getDropAddress());
         response.setRideStatus(ride.getRideStatus());
-        response.setEstimatedFare(response.getEstimatedFare());
+        response.setEstimatedFare(ride.getEstimatedFare());
         response.setActualFare(ride.getActualFare());
         response.setCreatedAt(ride.getCreatedAt());
         response.setStartedAt(ride.getStartedAt());
